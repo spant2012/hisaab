@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Hisaab trail</title>
+<meta name="claude:search" content="A calm, game-like way to learn accounting and money skills, laid out as a walk up an illustrated mountain trail. Learners play story stops with tap and drag games, earn coins and badges, solve a daily puzzle, use money calculators such as loan EMI, savings growth, VAT, break-even and depreciation, and browse a searchable glossary. Similar to a learning quest app or an interactive finance course.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Manrope:wght@600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="bar band" style="padding-block:0">
+ <div class="wrap">
+  <a class="brand" href="#trail"><svg viewBox="0 0 34 34" aria-hidden="true"><circle cx="17" cy="17" r="16" fill="#103f39"/><path d="M8 24 L15 11 L19 17 L21 14 L27 24Z" fill="#f1a637"/><path d="M15 11 L17 14.5 L13.2 14.5Z" fill="#fff"/></svg>Hisaab</a>
+  <nav class="nav" aria-label="Main">
+   <a href="#trail" data-nav="trail">Trail</a><a href="#tools" data-nav="tools">Money tools</a><a href="#words" data-nav="words">Glossary</a><a href="#progress" data-nav="progress">Progress</a>
+  </nav>
+  <div class="hright">
+   <a class="pill" id="coinpill" href="#progress" aria-label="Coins"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="9" fill="#f1a637"/><circle cx="10" cy="10" r="5.6" fill="none" stroke="#c47a0b" stroke-width="1.6"/></svg><span id="coinN">0</span></a>
+   <button class="pill iconbtn" id="snd" data-act="sound" aria-pressed="true" aria-label="Sound on"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path id="wave" d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path id="mute" d="M16 9l6 6M22 9l-6 6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
+  </div>
+ </div>
+</header>
+
+<main>
+ <div id="v-trail">
+  <section class="hero2">
+   <div class="htext band">
+    <div class="wrap">
+     <h1>A slow walk up the mountain of accounts</h1>
+     <p class="lede">Eight calm stops, from a small tea stall to tax, audit and analysis.</p>
+    </div>
+   </div>
+   <svg class="scape" id="map" viewBox="0 0 800 440" preserveAspectRatio="xMidYMax slice" role="img" aria-label="A mountain landscape with a trail climbing to the summit. Gold marks show how far you have walked."></svg>
+  </section>
+  <div class="band contband">
+   <div class="wrap"><div class="cont" id="cont"></div></div>
+  </div>
+  <section class="band trailsec">
+   <div class="wrap">
+    <h2 class="quiet">Your trail</h2>
+    <ol class="tlist" id="trailList"></ol>
+   </div>
+  </section>
+  <section class="band today">
+   <div class="wrap">
+    <h2 class="quiet">For today</h2>
+    <div class="doors" id="doors"></div>
+    <p class="thought" id="principle"></p>
+   </div>
+  </section>
+ </div>
+
+ <section id="v-lesson" class="lessonband band" hidden>
+  <div class="panel" id="lesson">
+   <div class="phead"><div><span class="muted small" id="lessonStep"></span><h3 id="lessonTitle">Lesson</h3></div><a class="close" href="#trail" aria-label="Back to the trail"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></a></div>
+   <div class="dots" id="dots"></div>
+   <div class="scene" id="stage"></div>
+  </div>
+ </section>
+
+ <section id="v-tools" class="band" hidden>
+  <div class="wrap">
+   <div class="sec-h"><div><h2>Money tools</h2><p>Move a slider or type a number. The answer updates as you go.</p></div></div>
+   <div class="toolnav" id="toolnav" role="group" aria-label="Choose a tool"></div>
+   <div class="tool" id="toolbody"></div>
+  </div>
+ </section>
+
+ <section id="v-words" class="band" hidden>
+  <div class="wrap">
+   <div class="sec-h"><div><h2>Glossary</h2><p>Tap a word to see what it means.</p></div></div>
+   <label class="search" for="gsearch"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="M16 16l5 5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><input id="gsearch" type="search" placeholder="Search a word, like depreciation" autocomplete="off"></label>
+   <div class="toolnav" id="gcats" role="group" aria-label="Topics"></div>
+   <p class="muted small" id="wcount"></p>
+   <div class="terms" id="terms"></div>
+  </div>
+ </section>
+
+ <section id="v-progress" class="band" hidden>
+  <div class="wrap narrow">
+   <h2 style="margin-bottom:20px">Your progress</h2>
+   <div class="phero" id="phero"></div>
+   <h3 class="sub">Badges</h3>
+   <div class="shelf" id="shelf"></div>
+   <h3 class="sub">The trail</h3>
+   <ol class="tlist" id="stoplist"></ol>
+   <div class="resetrow"><p class="muted small">Progress is kept in this browser on this device.</p><button class="linkbtn" id="wipe" data-act="wipe">Start over</button></div>
+  </div>
+ </section>
+</main>
+
+<footer class="foot band"><div class="wrap"><span>Hisaab</span><span>Examples use Nepali rupees and everyday local businesses.</span></div></footer>
+
+<nav class="tabs" aria-label="Main">
+ <a href="#trail" data-nav="trail"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 20 L9 9 L13 15 L16 11 L21 20Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>Trail</a>
+ <a href="#tools" data-nav="tools"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="3" fill="none" stroke="currentColor" stroke-width="2"/><path d="M8 7h8M8.5 12h.01M12 12h.01M15.5 12h.01M8.5 16h.01M12 16h.01M15.5 16h.01" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>Tools</a>
+ <a href="#words" data-nav="words"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5.5 Q7.5 3.5 12 6 Q16.5 3.5 21 5.5 V19 Q16.5 17 12 19.5 Q7.5 17 3 19 Z M12 6 V19.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>Glossary</a>
+ <a href="#progress" data-nav="progress"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="9" r="6" fill="none" stroke="currentColor" stroke-width="2"/><path d="M8.5 14 L7 21 L12 18.5 L17 21 L15.5 14" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>Progress</a>
+</nav>
+<div id="sheet"></div>
+<div id="toasts" aria-live="polite"></div>
+<script src="data.js"></script>
+<script src="core.js"></script>
+<script src="stops.js"></script>
+<script src="tools.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
