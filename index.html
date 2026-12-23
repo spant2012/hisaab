@@ -7,8 +7,15 @@
 <meta name="claude:search" content="A calm, game-like way to learn accounting and money skills, laid out as a walk up an illustrated mountain trail. Learners play story stops with tap and drag games, earn coins and badges, solve a daily puzzle, use money calculators such as loan EMI, savings growth, VAT, break-even and depreciation, and browse a searchable glossary. Similar to a learning quest app or an interactive finance course.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Manrope:wght@600;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Manrope:wght@600;700;800&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
 <link rel="stylesheet" href="style.css">
+<meta name="theme-color" content="#05070d">
+<script>try{var t=(JSON.parse(localStorage.getItem("hisaab.v2"))||{}).theme;document.documentElement.dataset.theme=t==="light"?"light":"dark"}catch(e){document.documentElement.dataset.theme="dark"}</script>
 </head>
 <body>
 <header class="bar band" style="padding-block:0">
@@ -19,6 +26,7 @@
   </nav>
   <div class="hright">
    <a class="pill" id="coinpill" href="#progress" aria-label="Coins"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="9" fill="#f1a637"/><circle cx="10" cy="10" r="5.6" fill="none" stroke="#c47a0b" stroke-width="1.6"/></svg><span id="coinN">0</span></a>
+   <button class="pill iconbtn" id="themebtn" data-act="theme" aria-label="Switch to light mode"><svg viewBox="0 0 24 24" aria-hidden="true"><g id="sun" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6"/></g><path id="moon" d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z" fill="currentColor"/></svg></button>
    <button class="pill iconbtn" id="snd" data-act="sound" aria-pressed="true" aria-label="Sound on"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path id="wave" d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path id="mute" d="M16 9l6 6M22 9l-6 6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
   </div>
  </div>
@@ -71,11 +79,29 @@
 
  <section id="v-words" class="band" hidden>
   <div class="wrap">
-   <div class="sec-h"><div><h2>Glossary</h2><p>Tap a word to see what it means.</p></div></div>
+   <div class="sec-h"><div><h2>Glossary</h2><p>Tap a word to see what it means.</p></div><button class="go small" data-act="fcopen"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="14" height="12" rx="3" fill="none" stroke="currentColor" stroke-width="2"/><path d="M7 3h11a3 3 0 0 1 3 3v9" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>Flashcards</button></div>
    <label class="search" for="gsearch"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="M16 16l5 5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><input id="gsearch" type="search" placeholder="Search a word, like depreciation" autocomplete="off"></label>
    <div class="toolnav" id="gcats" role="group" aria-label="Topics"></div>
    <p class="muted small" id="wcount"></p>
    <div class="terms" id="terms"></div>
+  </div>
+ </section>
+
+ <section id="v-sheets" class="band" hidden>
+  <div class="wrap narrow">
+   <div class="sec-h"><div><h2>Worksheets</h2><p>One A4 sheet for each stop, with answers and teacher notes. Open one to print it.</p></div></div>
+   <div class="doors wslist" id="sheetlist"></div>
+  </div>
+ </section>
+
+ <section id="v-ws" class="band" hidden>
+  <div class="wrap narrow" id="wsbody"></div>
+ </section>
+
+ <section id="v-expert" class="band" hidden>
+  <div class="wrap narrow">
+   <div class="sec-h"><div><h2>Expert practice</h2><p>A ratio case study and exam-style questions for advanced learners. 10 coins for each one you solve.</p></div></div>
+   <div id="expbody"></div>
   </div>
  </section>
 
@@ -95,10 +121,10 @@
 <footer class="foot band"><div class="wrap"><span>Hisaab</span><span>Examples use Nepali rupees and everyday local businesses.</span></div></footer>
 
 <nav class="tabs" aria-label="Main">
- <a href="#trail" data-nav="trail"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 20 L9 9 L13 15 L16 11 L21 20Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>Trail</a>
- <a href="#tools" data-nav="tools"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="3" fill="none" stroke="currentColor" stroke-width="2"/><path d="M8 7h8M8.5 12h.01M12 12h.01M15.5 12h.01M8.5 16h.01M12 16h.01M15.5 16h.01" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>Tools</a>
- <a href="#words" data-nav="words"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5.5 Q7.5 3.5 12 6 Q16.5 3.5 21 5.5 V19 Q16.5 17 12 19.5 Q7.5 17 3 19 Z M12 6 V19.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>Glossary</a>
- <a href="#progress" data-nav="progress"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="9" r="6" fill="none" stroke="currentColor" stroke-width="2"/><path d="M8.5 14 L7 21 L12 18.5 L17 21 L15.5 14" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>Progress</a>
+ <a href="#trail" data-nav="trail"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 20 L9 9 L13 15 L16 11 L21 20Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><g class="ti-flag"><path d="M16 11V4.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M16 4.5l3.6 1.3L16 7.2z" fill="currentColor"/></g></svg>Trail</a>
+ <a href="#tools" data-nav="tools"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="3" fill="none" stroke="currentColor" stroke-width="2"/><path d="M8 7h8" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><g class="ti-keys" fill="currentColor"><circle cx="8.5" cy="12" r="1.25"/><circle cx="12" cy="12" r="1.25"/><circle cx="15.5" cy="12" r="1.25"/><circle cx="8.5" cy="16" r="1.25"/><circle cx="12" cy="16" r="1.25"/><circle cx="15.5" cy="16" r="1.25"/></g></svg>Tools</a>
+ <a href="#words" data-nav="words"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5.5 Q7.5 3.5 12 6 Q16.5 3.5 21 5.5 V19 Q16.5 17 12 19.5 Q7.5 17 3 19 Z M12 6 V19.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path class="ti-page" d="M12 6 Q16.5 3.5 21 5.5 V19 Q16.5 17 12 19.5Z" fill="currentColor" opacity="0"/></svg>Glossary</a>
+ <a href="#progress" data-nav="progress"><svg viewBox="0 0 24 24" aria-hidden="true"><g class="ti-medal"><circle cx="12" cy="9" r="6" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 6.2l.9 1.8 2 .3-1.45 1.4.35 2-1.8-.95-1.8.95.35-2L9.1 8.3l2-.3z" fill="currentColor"/></g><path d="M8.5 14 L7 21 L12 18.5 L17 21 L15.5 14" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>Progress</a>
 </nav>
 <div id="sheet"></div>
 <div id="toasts" aria-live="polite"></div>
@@ -106,6 +132,7 @@
 <script src="core.js"></script>
 <script src="stops.js"></script>
 <script src="tools.js"></script>
+<script src="extra.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

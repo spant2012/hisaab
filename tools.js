@@ -153,10 +153,11 @@ H.renderTools = () => {
  H.$('#toolbody').innerHTML = `<button class="backtools" data-act="toolsup"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 13V3M3.5 7.5L8 3l4.5 4.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>All 8 tools</button><div class="rhero" id="toolhero" aria-live="polite"></div><div class="card tin"><div class="tinh"><span class="tico">${H.toolIcon(t.id)}</span><div><h3>${t.name}</h3><p class="muted small">${t.blurb}</p></div></div>
   ${t.mode ? `<div class="seg" role="group">${t.mode.map((m, i) => `<button data-act="tmode" data-v="${i}" aria-pressed="${mode(t) === i}">${m}</button>`).join('')}</div>` : ''}
   <div class="mini" id="toolmini" aria-hidden="true"></div>
-  ${t.f.map(f => `<div class="field"><label for="f-${t.id}-${f.k}"><span>${f.l}</span></label><div class="inp"><input type="number" inputmode="decimal" id="f-${t.id}-${f.k}" data-k="${f.k}" value="${v[f.k]}" min="0" step="${f.step}"><span>${f.u}</span></div><input type="range" aria-label="${f.l}" data-k="${f.k}" min="${f.min}" max="${f.max}" step="${f.step}" value="${Math.min(f.max, Math.max(f.min, v[f.k]))}"></div>`).join('')}
+  ${t.f.map(f => `<div class="field"><label for="f-${t.id}-${f.k}"><span>${f.l}</span></label><div class="inp"><input type="number" inputmode="decimal" id="f-${t.id}-${f.k}" data-k="${f.k}" value="${v[f.k]}" min="0" step="${f.step}"><span>${f.u}</span></div>${f.u === 'NPR' ? `<small class="inwords" data-w="${f.k}">${H.inWords(v[f.k])}</small>` : ''}<input type="range" aria-label="${f.l}" data-k="${f.k}" min="${f.min}" max="${f.max}" step="${f.step}" value="${Math.min(f.max, Math.max(f.min, v[f.k]))}"></div>`).join('')}
   <button class="ghost" data-act="treset">Reset to example</button></div>
   <div class="card res" id="toolres"></div>`;
  H.$$('#toolbody input[type=range]').forEach(fill);
+ H.slidePill(H.$('#toolnav'), H.$('#toolnav [aria-pressed=true]'));
 
  if (window.IntersectionObserver) { if (H._tio) H._tio.disconnect(); H._tio = new IntersectionObserver(es => { const m = H.$('#toolmini'); if (m) m.classList.toggle('show', !es[0].isIntersecting); }, { rootMargin: '-80px 0px 0px 0px' }); H._tio.observe(H.$('#toolhero')); }
  calcNow();
@@ -164,9 +165,11 @@ H.renderTools = () => {
 function calcNow() {
  const t = H.TOOLS.find(x => x.id === H.S.tool) || H.TOOLS[0];
  const tmp = document.createElement('div'); tmp.innerHTML = t.calc(vals(t), mode(t));
- const hero = H.$('#toolhero'); hero.innerHTML = '';
+ const hero = H.$('#toolhero'); hero.innerHTML = '<span class="scan" aria-hidden="true"></span>'; hero.classList.remove('sweep'); void hero.offsetWidth; hero.classList.add('sweep');
  for (const el of [...tmp.children]) { if (el.matches('details, .chart, .advisor, .scroll, h4, .cols, .axis, .pairs') ) break; hero.appendChild(el); }
  H.$('#toolres').innerHTML = ''; [...tmp.children].forEach(el => H.$('#toolres').appendChild(el));
+ hero.insertAdjacentHTML('beforeend', `<button class="copyres" data-act="copyres" aria-label="Copy this result"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="3" fill="none" stroke="currentColor" stroke-width="2"/><path d="M16 4H7a3 3 0 0 0-3 3v9" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><span>Copy</span></button>`);
+ H.$$('#toolbody .inwords').forEach(el => { el.textContent = H.inWords(vals(t)[el.dataset.w]); });
  const kl = H.$('#toolhero .kl'), key = H.$('#toolhero .key'), mini = H.$('#toolmini');
  if (mini && kl && key) mini.innerHTML = '<span></span><b></b>', mini.firstChild.textContent = kl.textContent, mini.lastChild.textContent = key.textContent;
  drawBE();
@@ -206,8 +209,19 @@ document.addEventListener('input', e => {
  H.$$(`#toolbody [data-k="${k}"]`).forEach(el => { if (el !== e.target) el.value = el.type === 'range' ? Math.min(+el.max, Math.max(+el.min, v)) : v; if (el.type === 'range') fill(el); });
  used(t.id); calcNow(); H.save();
 });
-A.tool = el => { H.S.tool = el.dataset.id; H.renderTools(); H.save(); const top = H.$('#toolbody').getBoundingClientRect().top + scrollY - 84; scrollTo({ top, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); };
+A.tool = el => { const tb = H.$('#toolbody'); tb.classList.add('loading'); H.S.tool = el.dataset.id; H.renderTools(); H.save(); clearTimeout(H._tload); H._tload = setTimeout(() => tb.classList.remove('loading'), 520); const top = H.$('#toolbody').getBoundingClientRect().top + scrollY - 84; scrollTo({ top, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); };
 A.toolsup = () => { const top = H.$('#toolnav').getBoundingClientRect().top + scrollY - 100; scrollTo({ top: Math.max(0, top), behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); };
 A.tmode = el => { const t = H.TOOLS.find(x => x.id === H.S.tool); H.S.tools[t.id]._m = +el.dataset.v; used(t.id); H.renderTools(); H.save(); };
 A.treset = () => { H.S.tools[H.S.tool] = {}; H.renderTools(); H.save(); };
+
+
+A.copyres = () => {
+ const t = H.TOOLS.find(x => x.id === H.S.tool) || H.TOOLS[0], h = H.$('#toolhero');
+ const lines = [t.name, (h.querySelector('.kl')?.textContent || '') + ': ' + (h.querySelector('.key')?.textContent || '')];
+ h.querySelectorAll('.figs div').forEach(d => lines.push((d.querySelector('span')?.textContent || '') + ': ' + (d.querySelector('b')?.textContent || '')));
+ const txt = lines.join('\n') + '\n(Hisaab trail)';
+ const done = () => { H.toast('Result copied'); const b = H.$('.copyres span'); if (b) b.textContent = 'Copied'; };
+ if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt).then(done, () => H.toast('Copy is not allowed here'));
+ else H.toast('Copy is not allowed here');
+};
 })();

@@ -97,8 +97,12 @@ function drawHome() {
  const g = H.GLOSS[(d * 7) % H.GLOSS.length];
  $('#doors').innerHTML = `
   <button class="door" data-act="openpuz"><span class="dic">${H.medal('puzzle', '#e0543f')}</span><span><b>Today's puzzle</b><span>${solved ? 'Solved. A new one arrives tomorrow' : 'One question, 20 coins'}</span></span></button>
+  <button class="door" data-act="quizopen"><span class="dic">${H.medal('summit', '#14a3b8')}</span><span><b>Quick quiz</b><span>${H.S.quizzes ? 'Best score ' + H.S.quizBest + ' of 5' : 'Five questions, mixed topics'}</span></span></button>
   <a class="door" href="#tools"><span class="dic">${H.medal('tools', '#8a5cc2')}</span><span><b>Money tools</b><span>Loans, savings, VAT, break-even</span></span></a>
-  <a class="door" href="#words" data-act="wordof" data-w="${g[0]}"><span class="dic">${H.medal('words', '#2b7fb3')}</span><span><b>Word of the day</b><span>${g[0]}</span></span></a>`;
+  <a class="door" href="#words" data-act="wordof" data-w="${g[0]}"><span class="dic">${H.medal('words', '#2b7fb3')}</span><span><b>Word of the day</b><span>${g[0]}</span></span></a>
+  <a class="door" href="#expert"><span class="dic">${H.medal('rock', '#6d5dfc')}</span><span><b>Expert practice</b><span>Ratio case study and exam-style questions</span></span></a>
+  <a class="door" href="#sheets"><span class="dic">${H.medal('journal', '#0e9f8f')}</span><span><b>Worksheets for class</b><span>Printable A4 sheets with answers</span></span></a>
+  ${H.isStandalone && H.isStandalone() ? '' : `<button class="door" data-act="install"><span class="dic appdic">${H.appIcon()}</span><span><b>Get the app</b><span>Keep it on your home screen, works offline</span></span></button>`}`;
  $('#principle').textContent = H.PRINCIPLES[d % H.PRINCIPLES.length];
 }
 
@@ -124,6 +128,53 @@ A.puz = el => {
 };
 A.wordof = el => { gq = el.dataset.w; gc = 'All'; };
 
+/* ---------- quick quiz ---------- */
+let qz = null;
+const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const sheet = (label, html) => { $('#sheet').innerHTML = `<div class="scrim" data-act="close"><div class="sheet" role="dialog" aria-modal="true" aria-label="${label}">${html}</div></div>`; };
+A.quizopen = () => {
+ const today = H.dayNo() % H.PUZ.length;
+ qz = {list: shuffle(H.PUZ.map((_, i) => i).filter(i => i !== today)).slice(0, 5), i: 0, score: 0, pick: null};
+ drawQuiz();
+};
+function drawQuiz() {
+ if (qz.i >= qz.list.length) {
+  const s = qz.score, best = s > H.S.quizBest; H.S.quizzes = (H.S.quizzes || 0) + 1; if (best) H.S.quizBest = s; H.save();
+  const msg = s === 5 ? 'A perfect round.' : s >= 3 ? 'Nicely done.' : 'Every round teaches something.';
+  sheet('Quick quiz', `<div class="qzend"><div class="qzscore"><b>${s}</b><span>of 5</span></div><h3>${msg}</h3><p class="muted">${best && H.S.quizzes > 1 ? 'That is your new best score. ' : ''}You earned ${s * 5} coins.</p></div><div class="row"><button class="ghost" data-act="close">Close</button><button class="go" data-act="quizopen">Play again</button></div>`);
+  return;
+ }
+ const q = H.PUZ[qz.list[qz.i]], picked = qz.pick !== null, ok = picked && qz.pick === q.a;
+ sheet('Quick quiz', `<div class="qzhead"><span>Question ${qz.i + 1} of 5</span><span>${qz.score} right</span></div>
+  <div class="dots">${qz.list.map((_, i) => `<i class="${i <= qz.i ? 'on' : ''}"></i>`).join('')}</div>
+  <div class="q" style="font-size:19px">${q.q}</div>
+  <div class="opts" style="grid-template-columns:minmax(0,1fr)">${q.o.map((o, i) => `<button class="opt ${picked ? (i === q.a ? 'right' : i === qz.pick ? 'wrong' : '') : ''}" data-act="qzpick" data-v="${i}" ${picked ? 'disabled' : ''}>${o}</button>`).join('')}</div>
+  ${picked ? `<div class="fb ${ok ? 'ok' : 'no'}" role="status"><b>${ok ? 'Right' : 'Not this time'}</b>${q.why}</div><div class="row"><button class="go" data-act="qznext">${qz.i === 4 ? 'See your score' : 'Next question'}</button></div>` : `<div class="row"><button class="ghost" data-act="close">Close</button></div>`}`);
+ const f = $('#sheet .opt:not([disabled])') || $('#sheet .go'); f && f.focus();
+}
+A.qzpick = el => { const q = H.PUZ[qz.list[qz.i]]; qz.pick = +el.dataset.v; const ok = qz.pick === q.a; H.tone(ok); if (ok) { qz.score++; H.gain(5); } drawQuiz(); };
+A.qznext = () => { qz.i++; qz.pick = null; drawQuiz(); };
+
+/* ---------- flashcards ---------- */
+let fc = null;
+A.fcopen = () => {
+ const pool = H.GLOSS.filter(g => gc === 'All' || g[3] === gc), fresh = pool.filter(g => !H.S.words[g[0]]);
+ fc = {list: shuffle(fresh.length ? fresh : pool).slice(0, 12), i: 0, flip: false, known: 0};
+ drawFC();
+};
+function drawFC() {
+ if (fc.i >= fc.list.length) { sheet('Flashcards', `<div class="qzend"><div class="qzscore"><b>${fc.known}</b><span>of ${fc.list.length}</span></div><h3>Words you knew</h3><p class="muted">Words you marked are saved as learned in the glossary.</p></div><div class="row"><button class="ghost" data-act="close">Close</button><button class="go" data-act="fcopen">New set</button></div>`); return; }
+ const g = fc.list[fc.i];
+ sheet('Flashcards', `<div class="qzhead"><span>Card ${fc.i + 1} of ${fc.list.length}</span><span>${CAT[g[3]]}</span></div>
+  <button class="fcard ${fc.flip ? 'flip' : ''}" data-act="fcflip" aria-label="${fc.flip ? 'Show the word' : 'Show the meaning'}"><span class="fin"><span class="ff"><b>${g[0]}</b><small>Tap to see the meaning</small></span><span class="fb2"><b>${g[0]}</b><span>${g[1]}</span><em>${g[2]}</em></span></span></button>
+  <div class="row fcrow"><button class="ghost" data-act="fcnext" data-k="0">Not yet</button><button class="go" data-act="fcnext" data-k="1">I know it</button></div>`);
+}
+A.fcflip = () => { fc.flip = !fc.flip; H.$('#sheet .fcard').classList.toggle('flip', fc.flip); };
+A.fcnext = el => {
+ if (el.dataset.k === '1') { const w = fc.list[fc.i][0]; if (!H.S.words[w]) { H.S.words[w] = 1; if (Object.keys(H.S.words).length === 10) H.badge('words'); } fc.known++; H.tone(true); }
+ fc.i++; fc.flip = false; H.save(); drawFC(); if (H.current === 'words') drawTerms();
+};
+
 /* ---------- sheet ---------- */
 A.stop = el => {
  const i = H.STOPS.findIndex(s => s.id === el.dataset.id), s = H.STOPS[i], st = status(i);
@@ -142,6 +193,7 @@ function drawWords() {
  const cats = ['All', ...Object.keys(CAT)];
  $('#gcats').innerHTML = cats.map(c => `<button data-act="gcat" data-c="${c}" aria-pressed="${c === gc}">${c === 'All' ? 'All words' : CAT[c]}</button>`).join('');
  drawTerms();
+ requestAnimationFrame(() => H.slidePill($('#gcats'), $('#gcats [aria-pressed=true]')));
 }
 function drawTerms() {
  const q = gq.trim().toLowerCase();
@@ -180,28 +232,42 @@ A.wipe = () => {
 };
 
 /* ---------- router ---------- */
-const VIEWS = ['trail', 'lesson', 'tools', 'words', 'progress'];
+const VIEWS = ['trail', 'lesson', 'tools', 'words', 'progress', 'sheets', 'ws', 'expert'];
 function route() {
  let h = location.hash.replace('#', '') || 'trail';
  let view = h, id = null;
  if (h.startsWith('play-')) { id = h.slice(5); const i = H.STOPS.findIndex(s => s.id === id); if (!H.LESSONS[id] || i < 0 || status(i) === 'locked') { view = 'trail'; id = null; } else view = 'lesson'; }
+ if (h.startsWith('ws-')) { id = h.slice(3); view = H.WS && H.WS[id] ? 'ws' : 'sheets'; H.wsId = id; }
  if (!VIEWS.includes(view)) view = 'trail';
- H.current = view === 'lesson' ? id : view;
+ H.current = view === 'lesson' ? id : view; document.body.dataset.view = view;
  VIEWS.forEach(v => { const el = $('#v-' + v); el.hidden = v !== view; if (v === view) { el.classList.remove('view'); void el.offsetWidth; el.classList.add('view'); } });
- const tab = view === 'lesson' ? 'trail' : view;
+ const tab = ['lesson', 'sheets', 'ws', 'expert'].includes(view) ? 'trail' : view;
  H.$$('[data-nav]').forEach(a => a.dataset.nav === tab ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
+ H.$$('.tabs [data-nav]').forEach(a => { if (a.dataset.nav === tab && H._lastTab !== tab) { a.classList.toggle('anim', false); void a.offsetWidth; a.classList.toggle('anim', true); } });
+ H._lastTab = tab;
+ requestAnimationFrame(() => { H.slidePill($('.tabs'), $('.tabs [aria-current=page]')); H.slidePill($('.nav'), $('.nav [aria-current=page]')); });
  $('#sheet').innerHTML = '';
  if (view === 'trail') drawHome();
  if (view === 'lesson') H.renderLesson(id);
  if (view === 'tools') H.renderTools();
  if (view === 'words') { const i = $('#gsearch'); if (i) i.value = gq; drawWords(); }
  if (view === 'progress') drawProgress();
+ if (view === 'sheets') H.drawSheets();
+ if (view === 'ws') H.drawWS(id);
+ if (view === 'expert') H.drawExpert();
  window.scrollTo(0, 0);
  H.save();
 }
 H.route = route;
 A.opentool = el => { H.S.tool = el.dataset.id; H.save(); };
 A.sound = () => { H.S.sound = !H.S.sound; drawSound(); H.save(); if (H.S.sound) H.tone(true); };
+function drawTheme() {
+ const dark = H.S.theme !== 'light', b = $('#themebtn');
+ document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+ const m = document.querySelector('meta[name=theme-color]'); if (m) m.content = dark ? '#05070d' : '#f6f7fb';
+ if (b) { b.setAttribute('aria-label', dark ? 'Switch to light mode' : 'Switch to dark mode');  }
+}
+A.theme = () => { H.S.theme = H.S.theme === 'light' ? 'dark' : 'light'; document.documentElement.classList.add('themefade'); drawTheme(); H.save(); setTimeout(() => document.documentElement.classList.remove('themefade'), 450); };
 function drawSound() { const b = $('#snd'); b.setAttribute('aria-pressed', H.S.sound); b.setAttribute('aria-label', H.S.sound ? 'Sound on' : 'Sound off'); $('#wave').style.display = H.S.sound ? '' : 'none'; $('#mute').style.display = H.S.sound ? 'none' : ''; }
 
 document.addEventListener('click', e => {
@@ -214,6 +280,7 @@ document.addEventListener('keydown', e => {
 });
 addEventListener('hashchange', route);
 
+addEventListener('resize', () => { H.slidePill($('.tabs'), $('.tabs [aria-current=page]')); H.slidePill($('.nav'), $('.nav [aria-current=page]')); H.slidePill($('#toolnav'), $('#toolnav [aria-pressed=true]')); H.slidePill($('#gcats'), $('#gcats [aria-pressed=true]')); });
 function start(d) {
  H.S = Object.assign(structuredClone(H.BASE), H.load(), (d && d.S) || {});
  const t = H.today();
@@ -223,7 +290,7 @@ function start(d) {
   H.S.streak = H.S.last === ys ? H.S.streak + 1 : 1; H.S.last = t;
  }
  if (H.S.streak >= 3) H.badge('streak3');
- H.updateTop(); drawSound(); route();
+ H.updateTop(); drawSound(); drawTheme(); route();
  window.claude?.hot?.snapshot?.(() => ({S:H.S}));
 }
 window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});

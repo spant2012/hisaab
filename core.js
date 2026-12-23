@@ -11,7 +11,7 @@ H.today = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.
 H.dayNo = () => { const d = new Date(); return Math.floor(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 864e5); };
 
 const KEY = 'hisaab.v2';
-H.BASE = {coins:0, done:{}, badges:{}, sound:true, streak:0, last:'', puzzle:{}, tools:{}, used:{}, words:{}, lesson:{}, tool:'emi'};
+H.BASE = {coins:0, done:{}, badges:{}, sound:true, streak:0, last:'', puzzle:{}, tools:{}, used:{}, words:{}, lesson:{}, tool:'emi', theme:'dark', quizBest:0, quizzes:0};
 H.load = () => {
  try {
   const v = JSON.parse(localStorage.getItem(KEY) || 'null');
@@ -48,8 +48,24 @@ H.toast = (t, big) => {
  el.textContent = t; box.appendChild(el);
  setTimeout(() => el.remove(), 2700);
 };
+H.reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 H.updateTop = () => {
- const c = H.$('#coinN'); if (c) c.textContent = H.num(H.S.coins);
+ const c = H.$('#coinN'); if (!c) return;
+ const to = H.S.coins, from = H._coinShown ?? to; H._coinShown = to;
+ if (from === to || H.reduced() || Math.abs(to - from) > 5000) { c.textContent = H.num(to); return; }
+ cancelAnimationFrame(H._coinRaf); const t0 = performance.now(), dur = 700;
+ const step = t => { const k = Math.min(1, (t - t0) / dur), e = 1 - Math.pow(1 - k, 3); c.textContent = H.num(Math.round(from + (to - from) * e)); if (k < 1) H._coinRaf = requestAnimationFrame(step); };
+ H._coinRaf = requestAnimationFrame(step);
+};
+/* a glass pill that slides to the active item of a menu */
+H._pp = {};
+H.slidePill = (box, el) => {
+ if (!box) return; const key = box.id || box.className;
+ let p = box.querySelector(':scope > .slpill');
+ if (!p) { p = document.createElement('span'); p.className = 'slpill'; p.setAttribute('aria-hidden', 'true'); box.prepend(p); const prev = H._pp[key]; if (prev) { p.style.transition = 'none'; Object.assign(p.style, prev); void p.offsetWidth; p.style.transition = ''; } }
+ if (!el || !el.offsetWidth) { p.style.opacity = 0; return; }
+ const st = {width: el.offsetWidth + 'px', height: el.offsetHeight + 'px', transform: `translate(${el.offsetLeft}px,${el.offsetTop}px)`, opacity: 1};
+ Object.assign(p.style, st); H._pp[key] = st;
 };
 H.gain = n => { H.S.coins += n; H.updateTop(); const c = H.$('#coinpill'); if (c) { c.classList.remove('bump'); void c.offsetWidth; c.classList.add('bump'); } H.save(); };
 H.badge = id => {
@@ -80,4 +96,14 @@ H.medal = (id, c) => {
 };
 
 H.advisor = (title, text) => '<details class="advisor"><summary><svg viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="21" fill="#103f39"/><path d="M13 30 L22 13 L31 30" fill="none" stroke="#f1a637" stroke-width="3" stroke-linejoin="round"/><path d="M17 24 H27" stroke="#f1a637" stroke-width="3"/></svg><b>' + title + '</b><i aria-hidden="true"></i></summary><p>' + text + '</p></details>';
+
+
+/* Indian/Nepali number words: 500000 -> "5 lakh" */
+H.inWords = n => {
+ n = Math.round(+n || 0); if (n < 1000) return '';
+ const f = (v, u) => (Math.round(v * 100) / 100).toLocaleString('en-IN', {maximumFractionDigits: 2}) + ' ' + u;
+ if (n >= 1e7) return f(n / 1e7, 'crore');
+ if (n >= 1e5) return f(n / 1e5, 'lakh');
+ return f(n / 1e3, 'thousand');
+};
 })();
